@@ -1,0 +1,29 @@
+# =============================================================================
+# Kind Cluster Configuration (LinkPulse Practice)
+# Purpose: Local 2-node cluster with a port mapping so you can open the app
+#          in your browser at http://localhost:9090
+# Command: kind create cluster --config cluster.yml --name linkpulse
+# =============================================================================
+
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+
+nodes:
+- role: control-plane
+  # extraPortMappings forwards traffic from your computer (hostPort)
+  # into the Kind control-plane container (containerPort).
+  # Flow: Your Browser -> localhost:9090 -> Kind Node:30080 -> NodePort Service -> Pod:3000
+  extraPortMappings:
+    - containerPort: 30080   # Must match the 'nodePort' in k8s/app-service.yml
+      hostPort: 9090         # Port you visit on your local machine (http://localhost:9090)
+      protocol: TCP          # Network protocol (TCP is default for HTTP)
+
+# PREVIOUS MISTAKE (kept for reference):
+# image: kindest/node:v1.16.4
+# Why we removed it:
+# 1. Not needed — Kind automatically downloads its default compatible node image.
+# 2. v1.16.4 is very old and no longer supported by modern Kubernetes tools/features.
+
+- role: worker
+  # Same reason as above — let Kind pick the matching default node image automatically.
+  # image: kindest/node:v1.16.4

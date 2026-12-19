@@ -1,0 +1,40 @@
+# =============================================================================
+# LinkPulse App Deployment
+# Purpose: Runs 3 copies (replicas) of the Node.js URL-shortener API.
+#          Kubernetes automatically restarts crashed Pods and replaces failed ones.
+# =============================================================================
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: linkpulse-app-deployment
+  namespace: linkpulse
+  labels:
+    app: linkpulse
+
+spec:
+  replicas: 3                            # Keeps 3 identical Pods running for load balancing & reliability
+  selector:
+    matchLabels:
+      app: linkpulse                     # Must match template.metadata.labels below
+  template:
+    metadata:
+      labels:
+        app: linkpulse                   # Used by both the Deployment and app-service.yml
+    spec:
+      containers:
+        - name: linkpulse
+          image: roshaniits/linkpulse:latest
+          imagePullPolicy: Always        # Forces K8s to pull the newest ':latest' image from Docker Hub.
+                                         # Tip: In production, prefer fixed version tags (e.g. :v1.0.0) over ':latest'.
+          ports:
+            - containerPort: 3000        # Matches PORT env var below and EXPOSE 3000 in Dockerfile
+          # Environment variables passed into server.js (process.env.*)
+          env:
+            - name: PORT
+              value: "3000"              # Always quote numeric env var values in YAML so K8s treats them as strings
+            - name: REDIS_HOST
+              value: "redis-svc"         # Matches metadata.name in redis-service.yml (K8s DNS resolves it!)
+            - name: REDIS_PORT
+              value: "6379"              # Matches 'port' in redis-service.yml
+

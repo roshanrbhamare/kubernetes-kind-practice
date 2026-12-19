@@ -1,0 +1,22 @@
+	# Dependencies & logs
+node_modules
+npm-debug.log*
+*.log
+
+# Version control & CI/CD
+.git
+.gitignore
+.github
+
+# Docker & Kubernetes files (not needed inside the runtime container)
+Dockerfile
+.dockerignore
+docker-compose*.yml
+k8s
+
+# Environment & docs
+.env
+.env.*
+README.md
+.vscode
+.idea

@@ -1,0 +1,36 @@
+# =============================================================================
+# LinkPulse App Service (NodePort)
+# Purpose: Exposes the 3 Node.js app Pods so you can access the API from
+#          outside the cluster (at http://localhost:9090 via Kind port mapping).
+# =============================================================================
+
+# PREVIOUS MISTAKE (kept for reference):
+# apiVersion: v1
+# kind: Service
+# metadata:
+#   name: linkpulse-app-service
+#   # MISSING: namespace: linkpulse (would be created in 'default' and never find the Pods!)
+# spec:
+#   # MISSING: type: NodePort (defaults to ClusterIP, which isn't accessible from your browser)
+#   selector:
+#     app.kubernetes.io/name: linkpulse   # WRONG LABEL: Pods have 'app: linkpulse', not 'app.kubernetes.io/name'
+#   ports:
+#     - protocol: TCP
+#       port: 3000
+#       targetPort: 9376                  # WRONG PORT: Node app listens on 3000, not 9376
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: linkpulse-app-service
+  namespace: linkpulse          # Must be in the same namespace as the Pods it selects
+spec:
+  type: NodePort                # Opens a static port (30000-32767) on the cluster node
+  selector:
+    app: linkpulse              # Must exactly match the Pod labels in app-deployment.yml
+  ports:
+    - protocol: TCP
+      port: 3000                # Port exposed by this Service inside the cluster
+      targetPort: 3000          # Port the Node.js app listens on inside each Pod
+      nodePort: 30080           # Static port on the Kind node (matches containerPort in cluster.yml)
+

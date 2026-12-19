@@ -1,0 +1,13 @@
+# =============================================================================
+# Kubernetes Namespace
+# Purpose: Groups all LinkPulse resources (app, redis, services) together
+#          so they are isolated from the 'default' namespace and easy to clean up.
+# Tip: Delete everything in this namespace with: kubectl delete namespace linkpulse
+#      Always apply this file FIRST before the other manifests in k8s/.
+# =============================================================================
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: linkpulse
+

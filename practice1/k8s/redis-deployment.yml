@@ -1,0 +1,32 @@
+# =============================================================================
+# Redis Deployment
+# Purpose: Runs a Redis instance that stores shortened URLs and click counts.
+# Note: In production, use a StatefulSet + PersistentVolume (or managed Redis)
+#       so data is not lost if the Redis Pod restarts.
+# =============================================================================
+
+apiVersion: apps/v1              # Deployments live in the 'apps/v1' API group
+kind: Deployment
+
+metadata:
+  name: redis-deployment
+  namespace: linkpulse           # Must match the namespace created in namespace.yml
+  labels:
+    app: redis                   # Label on the Deployment object itself
+
+spec:
+  replicas: 1                    # Number of Redis Pods to keep running
+  selector:
+    matchLabels:
+      app: redis                 # Tells the Deployment which Pods it manages (must match template labels below)
+  template:                      # Blueprint for every Pod this Deployment creates
+    metadata:
+      labels:
+        app: redis               # Label attached to each Pod (also matched by redis-service.yml!)
+    spec:
+      containers:
+      - name: redis
+        image: redis:alpine3.23  # Official lightweight Alpine-based Redis image
+        ports:
+        - containerPort: 6379    # Default port Redis listens on
+
