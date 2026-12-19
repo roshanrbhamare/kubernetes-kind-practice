@@ -1,0 +1,27 @@
+# =============================================================================
+# Kind (Kubernetes in Docker) Cluster Configuration
+# Purpose: Creates a local multi-node Kubernetes cluster for practice.
+# Command: kind create cluster --config cluster.yml --name <cluster-name>
+# =============================================================================
+
+kind: Cluster                        # Type of resource (Kind config, not a K8s object)
+apiVersion: kind.x-k8s.io/v1alpha4   # API version used by Kind
+
+nodes:
+# The control-plane node manages the cluster (API server, scheduler, controller manager).
+# Every cluster needs at least 1 control-plane node.
+- role: control-plane
+  image: kindest/node:v1.36.4        # Optional: pins the exact Kubernetes version.
+                                     # Tip: You can omit 'image' to let Kind pick its default tested version.
+
+# Worker nodes run your actual application containers (Pods).
+# Adding 3 workers lets you practice scheduling Pods across multiple nodes.
+- role: worker
+  image: kindest/node:v1.36.4
+
+- role: worker
+  image: kindest/node:v1.36.4
+
+- role: worker
+  image: kindest/node:v1.36.4
+

@@ -1,0 +1,25 @@
+# =============================================================================
+# Kubernetes Pod Manifest
+# Purpose: Runs a single container (nginx) directly inside a Pod.
+# Command: kubectl apply -f pod.yml
+#
+# Beginner Note:
+# - A Pod is the smallest deployable unit in Kubernetes.
+# - In real apps, prefer a Deployment instead of a bare Pod so Kubernetes
+#   automatically restarts/replaces it if the node fails or you need scaling.
+# =============================================================================
+
+apiVersion: v1          # Core API group (Pods, Services, Namespaces use v1)
+kind: Pod               # Resource type we are creating
+
+metadata:
+  name: nginx           # Unique name of the Pod within its namespace (default: 'default')
+
+spec:
+  containers:
+  - name: nginx         # Name of the container inside this Pod
+    image: nginx:1.14.2 # Docker image + tag to pull and run (pinning a tag is better than 'latest')
+    ports:
+    - containerPort: 80 # Port the app listens on INSIDE the container (informational/documentation;
+                        # to expose it outside the Pod, create a Service).
+
