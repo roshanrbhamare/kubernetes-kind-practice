@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devpulse-redis-deployment
+  namespace: devpulse-pr2
+  labels:
+    app: redis-dep
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis-dep
+  template:
+    metadata:
+      labels:
+        app: redis-dep
+    spec:
+      containers:
+      - name: devpulse-redis
+        image: redis:7-alpine
+        ports:
+        - containerPort: 6379

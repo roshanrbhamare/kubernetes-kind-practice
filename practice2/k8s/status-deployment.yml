@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: devpulse-status-deployment
+  namespace: devpulse-pr2
+  labels:
+    app: status-dep
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: status-dep
+  template:
+    metadata:
+      labels:
+        app: status-dep
+    spec:
+      containers:
+      - name: devpulse-status-dep
+        image: roshaniits/kubprac2devpulsestatus:v1
+        ports:
+        - containerPort: 3002
+        
