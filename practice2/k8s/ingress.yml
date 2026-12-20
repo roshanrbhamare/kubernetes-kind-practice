@@ -1,0 +1,45 @@
+# Single HTTP front door for both DevPulse microservices via ingress-nginx.
+# Traffic flow: localhost:9091 -> NodePort 30080 (ingress-nginx) -> Service:80 -> Pod port
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: devpulse-ingress
+  namespace: devpulse-pr2
+spec:
+  # Tells the ingress-nginx controller to manage these routing rules.
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      # HTML UI for notes-service
+      - path: /notes
+        pathType: Prefix
+        backend:
+          service:
+            name: devpulse-notes-service
+            port:
+              number: 80
+      # JSON API for notes-service (no rewrite needed — Express handles /api/notes)
+      - path: /api/notes
+        pathType: Prefix
+        backend:
+          service:
+            name: devpulse-notes-service
+            port:
+              number: 80
+      # HTML UI for status-service
+      - path: /status
+        pathType: Prefix
+        backend:
+          service:
+            name: devpulse-status-service
+            port:
+              number: 80
+      # JSON API for status-service (no rewrite needed — Express handles /api/status)
+      - path: /api/status
+        pathType: Prefix
+        backend:
+          service:
+            name: devpulse-status-service
+            port:
+              number: 80

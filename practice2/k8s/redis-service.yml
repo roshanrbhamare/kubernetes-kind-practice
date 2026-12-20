@@ -1,0 +1,14 @@
+# Internal ClusterIP Service for Redis (default type = ClusterIP).
+# Not exposed outside the cluster — only notes-service talks to it via DNS name.
+apiVersion: v1
+kind: Service
+metadata:
+  name: devpulse-redis-service  # Must match REDIS_HOST in notes-deployment.yml
+  namespace: devpulse-pr2
+spec:
+  selector:
+    app: redis-dep              # Matches Pod label in redis-deployment.yml
+  ports:
+    - protocol: TCP
+      port: 6379                # Port other Pods connect to (REDIS_PORT)
+      targetPort: 6379          # Port Redis listens on inside the Pod

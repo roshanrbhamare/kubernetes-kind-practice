@@ -1,3 +1,5 @@
+# Runs 2 replicas of notes-service (UI at /notes, JSON API at /api/notes).
+# Multiple replicas let Kubernetes load-balance requests across Pods.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -13,15 +15,17 @@ spec:
   template:
     metadata:
       labels:
-        app: notes-dep
+        app: notes-dep          # Matched by devpulse-notes-service selector
     spec:
       containers:
       - name: devpulse-notes-dep
-        image: roshaniits/kubprac2devpulsenotes:v1
+        image: roshaniits/kubprac2devpulsenotes:v2
         ports:
-        - containerPort: 3001
+        - containerPort: 3001   # Matches PORT in notes-service/server.js
         env:
+        # Kubernetes DNS resolves this Service name to the Redis ClusterIP.
         - name: REDIS_HOST
-          value: redis-service
+          value: devpulse-redis-service
+        # Quoted so Kubernetes treats the port as a string env var.
         - name: REDIS_PORT
           value: "6379"

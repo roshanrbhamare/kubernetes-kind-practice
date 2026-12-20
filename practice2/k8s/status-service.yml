@@ -1,0 +1,14 @@
+# Internal ClusterIP Service for status-service.
+# No NodePort needed because traffic enters through the Ingress controller.
+apiVersion: v1
+kind: Service
+metadata:
+  name: devpulse-status-service  # Referenced by ingress.yml
+  namespace: devpulse-pr2
+spec:
+  selector:
+    app: status-dep              # Matches Pod label in status-deployment.yml
+  ports:
+    - protocol: TCP
+      port: 80                   # Virtual port inside the cluster (safe to reuse on other Services)
+      targetPort: 3002           # Port Express listens on inside the status Pod

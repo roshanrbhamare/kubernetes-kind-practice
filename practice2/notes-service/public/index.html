@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevPulse — Notes Service</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 640px;
+      margin: 40px auto;
+      padding: 0 16px;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    h1 { margin-bottom: 4px; font-size: 1.5rem; }
+    .sub { color: #94a3b8; font-size: 0.9rem; margin-bottom: 20px; }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    form { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+    }
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      background: #3b82f6;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #2563eb; }
+    button.secondary { background: #475569; }
+    button.secondary:hover { background: #64748b; }
+    ul { list-style: none; padding: 0; margin: 12px 0 0; }
+    li {
+      padding: 10px 12px;
+      background: #0f172a;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      border: 1px solid #334155;
+    }
+    .meta { color: #38bdf8; font-size: 0.85rem; margin-top: 10px; }
+    .error { color: #f87171; font-size: 0.85rem; margin-top: 10px; white-space: pre-wrap; }
+    a { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <h1>DevPulse — Notes Service</h1>
+  <p class="sub">
+    API: <a href="/api/notes" target="_blank">/api/notes</a>
+    · <a href="/status">Open Status Page</a>
+  </p>
+
+  <div class="card">
+    <form id="noteForm">
+      <input id="noteInput" type="text" placeholder="Write a note..." required />
+      <button type="submit">Save Note</button>
+      <button type="button" class="secondary" id="refreshBtn">Refresh</button>
+    </form>
+    <div id="podInfo" class="meta"></div>
+    <div id="error" class="error"></div>
+  </div>
+
+  <div class="card">
+    <strong>Saved Notes (Redis)</strong>
+    <ul id="notesList">
+      <li style="color:#94a3b8">Loading...</li>
+    </ul>
+  </div>
+
+  <script>
+    const API_URL = '/api/notes';
+    const notesList = document.getElementById('notesList');
+    const podInfo = document.getElementById('podInfo');
+    const errorEl = document.getElementById('error');
+
+    async function loadNotes() {
+      errorEl.textContent = '';
+      try {
+        const res = await fetch(API_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        podInfo.textContent = `Served by pod: ${data.pod || 'unknown'}`;
+        notesList.innerHTML = '';
+        if (!data.notes || data.notes.length === 0) {
+          notesList.innerHTML = '<li style="color:#94a3b8">No notes yet.</li>';
+          return;
+        }
+        data.notes.forEach((n) => {
+          const li = document.createElement('li');
+          li.textContent = n;
+          notesList.appendChild(li);
+        });
+      } catch (err) {
+        errorEl.textContent = 'Request failed: ' + err.message;
+      }
+    }
+
+    document.getElementById('noteForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.textContent = '';
+      const input = document.getElementById('noteInput');
+      const text = input.value.trim();
+      if (!text) return;
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        podInfo.textContent = `Saved by pod: ${data.pod || 'unknown'}`;
+        input.value = '';
+        loadNotes();
+      } catch (err) {
+        errorEl.textContent = 'Request failed: ' + err.message;
+      }
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', loadNotes);
+    loadNotes();
+  </script>
+</body>
+</html>

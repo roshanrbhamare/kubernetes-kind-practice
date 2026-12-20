@@ -1,3 +1,6 @@
+# Groups all DevPulse resources (notes, status, redis, ingress) in one namespace.
+# Makes service discovery simple (short DNS names) and cleanup a single command:
+#   kubectl delete namespace devpulse-pr2
 apiVersion: v1
 kind: Namespace
 metadata:

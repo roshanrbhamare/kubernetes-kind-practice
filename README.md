@@ -22,7 +22,26 @@ kub_practice/
 │       ├── redis-service.yml     # ClusterIP Service (redis-svc:6379)
 │       ├── app-deployment.yml    # App Deployment (3 replicas)
 │       └── app-service.yml       # NodePort Service (3000 -> 30080)
-└── practice2/                # Next practice (empty — ready to start)
+└── practice2/                # DevPulse: 2 microservices + Redis behind Ingress
+    ├── cluster.yml           # Kind cluster (localhost:9091 -> NodePort 30080)
+    ├── NOTES.md              # NodePort vs ClusterIP + Ingress comparison
+    ├── notes-service/        # Express UI (/notes) + Redis API (/api/notes)
+    │   ├── Dockerfile
+    │   ├── server.js
+    │   └── public/index.html
+    ├── status-service/       # Express UI (/status) + health API (/api/status)
+    │   ├── Dockerfile
+    │   ├── server.js
+    │   └── public/index.html
+    └── k8s/
+        ├── namespace.yml         # devpulse-pr2 namespace
+        ├── redis-deployment.yml  # Redis (1 replica)
+        ├── redis-service.yml     # ClusterIP (devpulse-redis-service:6379)
+        ├── notes-deployment.yml  # Notes app (2 replicas)
+        ├── notes-service.yml     # ClusterIP (80 -> 3001)
+        ├── status-deployment.yml # Status app (1 replica)
+        ├── status-service.yml    # ClusterIP (80 -> 3002)
+        └── ingress.yml           # Routes /notes, /api/notes, /status, /api/status
 ```
 
 ---
@@ -33,7 +52,7 @@ kub_practice/
 | --- | --- | --- | --- |
 | `practice0` | Multi-node Kind cluster & bare Pod | Done | Control-plane vs worker nodes, `apiVersion`, `metadata`, `containerPort`, why Deployments are preferred over bare Pods |
 | `practice1` | Full-stack app (**LinkPulse**: Node.js + Redis) | Done | Multi-stage Dockerfile, Distroless, `USER nonroot`, Namespaces, Deployments, `ClusterIP` vs `NodePort`, internal K8s DNS, `extraPortMappings` |
-| `practice2` | Next topic (TBD) | Not started | Ideas: ConfigMaps/Secrets, Readiness & Liveness Probes, PersistentVolume/StatefulSet for Redis, Ingress |
+| `practice2` | Microservices + **Ingress** (**DevPulse**) | Done | Multi-service architecture behind `ingress-nginx`, `ClusterIP` vs `NodePort` behind Ingress, path-based routing, serving UI + API on same origin (no CORS), scaling Deployments |
 
 ### Beginner Learning Checklist
 
@@ -44,11 +63,12 @@ kub_practice/
 - [x] Deploy multiple replicas using a `Deployment`
 - [x] Connect two services internally using a `ClusterIP` Service & K8s DNS
 - [x] Expose an app locally using `NodePort` + Kind `extraPortMappings`
-- [ ] Add `livenessProbe` and `readinessProbe` (using `/health` in `server.js`)
+- [x] Learn `Ingress` instead of `NodePort`
+- [x] Route multiple microservices through one entry port with `ingress-nginx`
+- [ ] Add `livenessProbe` and `readinessProbe` (using `/health` or `/api/status`)
 - [ ] Move config/env vars into a `ConfigMap` and passwords into a `Secret`
 - [ ] Persist Redis data with a `PersistentVolumeClaim` or `StatefulSet`
 - [ ] Set up `resources` (CPU/memory requests & limits)
-- [ ] Learn `Ingress` instead of `NodePort`
 
 ---
 
@@ -181,6 +201,30 @@ These are real bugs I caught while building `practice1`:
 
 ---
 
+### 5. `practice2`: Ingress & Multiple Microservices (DevPulse)
+
+In `practice1`, **one** app used `NodePort: 30080` directly.
+In `practice2`, **two** apps share **one** entry port through **`ingress-nginx`** — so only the Ingress controller uses `NodePort: 30080`, and every app Service stays internal (`ClusterIP`).
+
+```mermaid
+flowchart LR
+    Browser["Browser (localhost:9091)"] --> Node["Kind Node (:30080)"]
+    Node --> Ing["ingress-nginx (NodePort 30080)"]
+    Ing -->|"/notes, /api/notes"| NotesSvc["devpulse-notes-service (:80)"]
+    Ing -->|"/status, /api/status"| StatusSvc["devpulse-status-service (:80)"]
+    NotesSvc -->|":3001"| NotesPod["notes Pods (x2)"]
+    StatusSvc -->|":3002"| StatusPod["status Pod (x1)"]
+    NotesPod -->|"REDIS_HOST :6379"| RedisSvc["devpulse-redis-service (:6379)"]
+    RedisSvc -->|":6379"| RedisPod["redis Pod (x1)"]
+```
+
+**Why this pattern works so well:**
+- Both `ClusterIP` Services can use port `80` with **no conflict** — each gets its own virtual IP and DNS name.
+- Serving each service's HTML UI from its own `public/index.html` keeps UI and API on the **same origin** (`localhost:9091`), so **no CORS setup is needed**.
+- **Scaling is on the Deployment, not the Ingress:** `kubectl scale deployment ... --replicas=N` adds Pods, and both Service and Ingress load-balance automatically.
+
+---
+
 ## Runbook: How to Run Each Practice
 
 ### `practice0` (Bare Pod)
@@ -223,6 +267,43 @@ curl -X POST http://localhost:9090/shorten \
 
 # Cleanup
 kind delete cluster --name linkpulse
+```
+
+---
+
+### `practice2` (DevPulse — Ingress)
+```bash
+cd practice2
+
+# 1. Create the Kind cluster (maps localhost:9091 -> NodePort 30080)
+kind create cluster --config cluster.yml --name devpulse-cluster
+
+# 2. Install ingress-nginx controller and wait until ready
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/baremetal/deploy.yaml
+kubectl wait --namespace ingress-nginx \
+  --for=condition=ready pod \
+  --selector=app.kubernetes.io/component=controller \
+  --timeout=120s
+
+# 3. Pin ingress-nginx HTTP NodePort to 30080 (matches cluster.yml)
+kubectl patch svc ingress-nginx-controller -n ingress-nginx --type='json' \
+  -p='[{"op": "replace", "path": "/spec/ports/0/nodePort", "value": 30080}]'
+
+# 4. Deploy all manifests
+kubectl apply -f k8s/
+kubectl get all,ingress -n devpulse-pr2
+
+# 5. Open in your browser
+#   Notes UI:   http://localhost:9091/notes
+#   Status UI:  http://localhost:9091/status
+#   Notes API:  http://localhost:9091/api/notes
+#   Status API: http://localhost:9091/api/status
+
+# 6. Scale a service (Ingress load-balances automatically)
+kubectl scale deployment devpulse-notes-deployment -n devpulse-pr2 --replicas=4
+
+# Cleanup
+kind delete cluster --name devpulse-cluster
 ```
 
 ---

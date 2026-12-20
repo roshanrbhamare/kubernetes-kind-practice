@@ -1,3 +1,4 @@
+# Runs Redis inside the cluster to store notes posted to notes-service.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -13,10 +14,10 @@ spec:
   template:
     metadata:
       labels:
-        app: redis-dep
+        app: redis-dep         # Matched by devpulse-redis-service selector
     spec:
       containers:
       - name: devpulse-redis
-        image: redis:7-alpine
+        image: redis:7-alpine  # Lightweight official Redis image
         ports:
-        - containerPort: 6379
+        - containerPort: 6379  # Default Redis TCP port

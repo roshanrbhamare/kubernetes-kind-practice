@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const Redis = require('ioredis');
 
 const app = express();
@@ -12,6 +13,10 @@ const redis = new Redis({ host: REDIS_HOST, port: REDIS_PORT, maxRetriesPerReque
 
 redis.on('connect', () => console.log(`notes-service connected to Redis at ${REDIS_HOST}:${REDIS_PORT}`));
 redis.on('error', (err) => console.error('Redis error:', err.message));
+
+app.get(['/', '/notes'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
 
 app.get('/api/notes', async (req, res) => {
   const notes = await redis.lrange('devpulse:notes', 0, -1);

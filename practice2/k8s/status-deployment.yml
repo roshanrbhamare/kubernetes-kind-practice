@@ -1,3 +1,4 @@
+# Runs status-service (UI at /status, JSON API at /api/status).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -13,11 +14,10 @@ spec:
   template:
     metadata:
       labels:
-        app: status-dep
+        app: status-dep         # Matched by devpulse-status-service selector
     spec:
       containers:
       - name: devpulse-status-dep
-        image: roshaniits/kubprac2devpulsestatus:v1
+        image: roshaniits/kubprac2devpulsestatus:v2
         ports:
-        - containerPort: 3002
-        
+        - containerPort: 3002   # Matches PORT in status-service/server.js

@@ -1,0 +1,14 @@
+# Internal ClusterIP Service for notes-service.
+# No NodePort needed because traffic enters through the Ingress controller.
+apiVersion: v1
+kind: Service
+metadata:
+  name: devpulse-notes-service  # Referenced by ingress.yml
+  namespace: devpulse-pr2
+spec:
+  selector:
+    app: notes-dep              # Matches Pod label in notes-deployment.yml
+  ports:
+    - protocol: TCP
+      port: 80                  # Virtual port inside the cluster (safe to reuse on other Services)
+      targetPort: 3001          # Port Express listens on inside the notes Pod
