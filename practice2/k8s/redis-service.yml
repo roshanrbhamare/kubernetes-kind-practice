@@ -10,5 +10,5 @@ spec:
     app: redis-dep              # Matches Pod label in redis-deployment.yml
   ports:
     - protocol: TCP
-      port: 6379                # Port other Pods connect to (REDIS_PORT)
+      port: 6380                # Port other Pods connect to (REDIS_PORT)
       targetPort: 6379          # Port Redis listens on inside the Pod

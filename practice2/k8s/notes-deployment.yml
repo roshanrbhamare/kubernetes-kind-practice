@@ -28,4 +28,4 @@ spec:
           value: devpulse-redis-service
         # Quoted so Kubernetes treats the port as a string env var.
         - name: REDIS_PORT
-          value: "6379"
+          value: "6380"
