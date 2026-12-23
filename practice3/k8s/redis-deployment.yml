@@ -1,0 +1,31 @@
+# Runs Redis inside the cluster to store notes posted to notes-service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskflow-redis-deployment
+  namespace: taskflow
+  labels:
+    app: redis-dep
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis-dep
+  template:
+    metadata:
+      labels:
+        app: redis-dep         # Matched by devpulse-redis-service selector
+    spec:
+      containers:
+      - name: taskflow-redis
+        image: redis:7-alpine  # Lightweight official Redis image
+        ports:
+        - containerPort: 6379  # Default Redis TCP port
+        command: ["sh", "-c", "redis-server --requirepass \"$REDIS_PASSWORD\""]
+        env:
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: taskflow-secrets
+              key: redis-password
+        

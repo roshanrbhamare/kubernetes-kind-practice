@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>TaskFlow</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 2rem auto; padding: 0 1rem; background: #f8fafc; color: #0f172a; }
+    .card { background: #fff; padding: 1.25rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 1rem; }
+    .stats { display: flex; gap: 1.5rem; font-weight: 600; }
+    form { display: flex; gap: 0.5rem; }
+    input { flex: 1; padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 4px; }
+    button { padding: 0.5rem 1rem; background: #2563eb; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid #e2e8f0; }
+    .done { text-decoration: line-through; color: #64748b; }
+  </style>
+</head>
+<body>
+  <h1>TaskFlow</h1>
+  <div class="card stats" id="stats">Loading stats...</div>
+  <div class="card">
+    <form id="taskForm">
+      <input id="title" placeholder="Add a new task..." required />
+      <button type="submit">Add</button>
+    </form>
+  </div>
+  <div class="card">
+    <ul id="list"></ul>
+  </div>
+
+  <script>
+    async function load() {
+      const [tasksRes, statsRes] = await Promise.all([
+        fetch('/api/tasks'),
+        fetch('/api/stats')
+      ]);
+      const tasksData = await tasksRes.json();
+      const statsData = await statsRes.json();
+
+      document.getElementById('stats').textContent =
+        `Total: ${statsData.totalTasks} | Done: ${statsData.completedTasks} | Views: ${statsData.views} | Cache: ${tasksData.source}`;
+
+      const list = document.getElementById('list');
+      list.innerHTML = tasksData.tasks.map(t => `
+        <li>
+          <span class="${t.done ? 'done' : ''}" onclick="toggle(${t.id}, ${!t.done})" style="cursor:pointer">${t.title}</span>
+          <button onclick="removeTask(${t.id})" style="background:#ef4444">Delete</button>
+        </li>
+      `).join('');
+    }
+
+    document.getElementById('taskForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('title');
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: input.value })
+      });
+      input.value = '';
+      load();
+    };
+
+    async function toggle(id, done) {
+      await fetch(`/api/tasks/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ done })
+      });
+      load();
+    }
+
+    async function removeTask(id) {
+      await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+      load();
+    }
+
+    load();
+  </script>
+</body>
+</html>

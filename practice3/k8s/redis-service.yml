@@ -1,0 +1,14 @@
+# Internal ClusterIP Service for Redis (default type = ClusterIP).
+# Not exposed outside the cluster — only notes-service talks to it via DNS name.
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskflow-redis-service  # Must match REDIS_HOST in notes-deployment.yml
+  namespace: taskflow
+spec:
+  selector:
+    app: redis-dep              # Matches Pod label in redis-deployment.yml
+  ports:
+    - protocol: TCP
+      port: 6379
+      targetPort: 6379          # Port Redis listens on inside the Pod

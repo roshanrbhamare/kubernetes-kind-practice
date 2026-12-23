@@ -1,0 +1,14 @@
+# Internal ClusterIP Service for Redis (default type = ClusterIP).
+# Not exposed outside the cluster — only notes-service talks to it via DNS name.
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskflow-postgres-service  
+  namespace: taskflow
+spec:
+  selector:
+    app: postgres-dep              # Matches Pod label in redis-deployment.yml
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432          

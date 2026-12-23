@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: task-deployment
+  namespace: taskflow
+  labels:
+    app: task-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: task
+  template:
+    metadata:
+      labels:
+        app: task
+    spec:
+      containers:
+      - name: task-pods
+        image: roshaniits/pr3-task-service:v1
+        ports:
+        - containerPort: 4001
+        env:
+        - name: REDIS_HOST
+          value: taskflow-redis-service
+        - name: REDIS_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: taskflow-config
+              key: redis-port
+        - name: REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: taskflow-secrets
+              key: redis-password
+        - name: DB_HOST
+          value: taskflow-postgres-service
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: taskflow-config
+              key: db-port
+        - name: DB_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: taskflow-config
+              key: db-name
+        - name: DB_USER
+          valueFrom:
+            configMapKeyRef:
+              name: taskflow-config
+              key: db-user
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: taskflow-secrets
+              key: db-password
+        resources:
+          requests:
+            cpu: "100m"        # 0.1 CPU core (used by HPA to calculate %)
+            memory: "128Mi"
+          limits:
+            cpu: "250m"
+            memory: "256Mi"

@@ -42,6 +42,15 @@ kub_practice/
         ├── status-deployment.yml # Status app (1 replica)
         ├── status-service.yml    # ClusterIP (80 -> 3002)
         └── ingress.yml           # Routes /notes, /api/notes, /status, /api/status
+└── practice3/                # TaskFlow: Full-stack app (Frontend + 2 APIs + Postgres + Redis)
+    ├── README.md             # Setup, architecture, testing & troubleshooting guide
+    ├── STORAGE_NOTES.md      # Beginner + interview guide for PV, PVC, StorageClass & StatefulSets
+    ├── INGRESS_NOTES.md      # Beginner + interview guide for Ingress & Ingress Controllers
+    ├── cluster.yml           # Kind cluster (localhost:9091 -> NodePort 30080)
+    ├── frontend/             # Nginx static UI
+    ├── task-service/         # Node.js + Express + pg + ioredis (:4001)
+    ├── analytics-service/    # Node.js + Express + pg + ioredis (:4002)
+    └── k8s/                  # Namespace, ConfigMap, Secret, Deployments, Services, PV/PVC, Ingress, HPA
 ```
 
 ---
@@ -53,6 +62,7 @@ kub_practice/
 | `practice0` | Multi-node Kind cluster & bare Pod | Done | Control-plane vs worker nodes, `apiVersion`, `metadata`, `containerPort`, why Deployments are preferred over bare Pods |
 | `practice1` | Full-stack app (**LinkPulse**: Node.js + Redis) | Done | Multi-stage Dockerfile, Distroless, `USER nonroot`, Namespaces, Deployments, `ClusterIP` vs `NodePort`, internal K8s DNS, `extraPortMappings` |
 | `practice2` | Microservices + **Ingress** (**DevPulse**) | Done | Multi-service architecture behind `ingress-nginx`, `ClusterIP` vs `NodePort` behind Ingress, path-based routing, serving UI + API on same origin (no CORS), scaling Deployments |
+| `practice3` | Full-stack **TaskFlow** (Postgres, Redis, PV/PVC, ConfigMap, Secret, HPA, Ingress) | Done | ConfigMaps & Secrets, Redis `--requirepass`, Postgres PV/PVC persistence, resource requests/limits, `HorizontalPodAutoscaler` (`metrics-server`), Nginx frontend + API Ingress routing — see [practice3/README.md](./practice3/README.md) |
 
 ### Beginner Learning Checklist
 
@@ -66,9 +76,10 @@ kub_practice/
 - [x] Learn `Ingress` instead of `NodePort`
 - [x] Route multiple microservices through one entry port with `ingress-nginx`
 - [ ] Add `livenessProbe` and `readinessProbe` (using `/health` or `/api/status`)
-- [ ] Move config/env vars into a `ConfigMap` and passwords into a `Secret`
-- [ ] Persist Redis data with a `PersistentVolumeClaim` or `StatefulSet`
-- [ ] Set up `resources` (CPU/memory requests & limits)
+- [x] Move config/env vars into a `ConfigMap` and passwords into a `Secret`
+- [x] Persist Postgres data with a `PersistentVolume` & `PersistentVolumeClaim`
+- [x] Set up `resources` (CPU/memory requests & limits)
+- [x] Auto-scale a Deployment with `HorizontalPodAutoscaler` (HPA + `metrics-server`)
 
 ---
 

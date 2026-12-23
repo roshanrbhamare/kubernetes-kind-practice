@@ -1,0 +1,23 @@
+# Runs the Nginx frontend serving index.html (calls /api/tasks & /api/stats on same origin).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-deployment
+  namespace: taskflow
+  labels:
+    app: frontend-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend            # Matched by frontend-service selector
+    spec:
+      containers:
+      - name: frontend-pods
+        image: roshaniits/pr3-frontend:v1
+        ports:
+        - containerPort: 80      # Matches EXPOSE 80 in frontend/Dockerfile

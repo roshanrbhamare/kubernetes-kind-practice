@@ -1,0 +1,15 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: taskflow-cluster
+
+nodes:
+- role: control-plane
+  # Maps your laptop's localhost:9091 to the Kind node's port 30080.
+  # The ingress-nginx-controller Service uses nodePort 30080, so all traffic enters here.
+  extraPortMappings:
+  - containerPort: 30080
+    hostPort: 9091
+    protocol: TCP
+
+# Separate worker node to schedule application Pods on.
+- role: worker

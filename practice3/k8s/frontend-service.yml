@@ -1,0 +1,14 @@
+# Internal ClusterIP Service for the Nginx frontend.
+# Exposed to users through taskflow-ingress (path: /).
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service         # Referenced by ingress.yml
+  namespace: taskflow
+spec:
+  selector:
+    app: frontend                # Matches Pod label in frontend-deployment.yml
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
